@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEO Mixed Fry - Tool di Analisi Google Search Console</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>SEO Mixed Fry</h1>
+            <p class="subtitle">Made with ❤️ by Maria Paloschi</p>
+            
+            <div class="report-legend">
+                <h3>📚 Guida al Report</h3>
+                <div class="legend-grid-one-row">
+                    <div class="legend-item">
+                        <div class="legend-icon">📈</div>
+                        <div class="legend-content">
+                            <strong>Trend Analysis</strong>
+                            <p>Analizza l'andamento temporale del traffico, identifica eventi business e festività. Clicca sulle festività per isolare i periodi specifici.</p>
+                        </div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon">🗺️</div>
+                        <div class="legend-content">
+                            <strong>Geographic Performance</strong>
+                            <p>Visualizzazione geografica delle performance per paese con heatmap stilizzata. Identifica mercati di opportunità.</p>
+                        </div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon">🎯</div>
+                        <div class="legend-content">
+                            <strong>Query Intent Classification</strong>
+                            <p>Classifica le query per intento: Informazionale, Transazionale, Commerciale, Navigazionale. Filtra per brand/non-brand.</p>
+                        </div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon">💡</div>
+                        <div class="legend-content">
+                            <strong>Business Intelligence</strong>
+                            <p>Analizza performance per categoria URL e identifica opportunità SEO con alto potenziale di miglioramento.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="upload-section">
+            <div class="brand-input-container">
+                <input type="text" id="brandKeyword" class="brand-input" placeholder="Inserisci keyword brand (es: elisabetta franchi)" />
+                <p style="color: #888; font-size: 0.9rem; margin-top: 8px;">Inserisci la keyword brand per migliorare l'analisi degli intenti</p>
+            </div>
+            
+            <div class="upload-row">
+                <button class="upload-btn" onclick="document.getElementById('dateFile').click()">
+                    📅 Carica Date
+                    <input type="file" id="dateFile" class="file-input" accept=".csv" />
+                </button>
+                <button class="upload-btn" onclick="document.getElementById('countriesFile').click()">
+                    🌍 Carica Paesi
+                    <input type="file" id="countriesFile" class="file-input" accept=".csv" />
+                </button>
+                <button class="upload-btn" onclick="document.getElementById('queriesFile').click()">
+                    🔍 Carica Query
+                    <input type="file" id="queriesFile" class="file-input" accept=".csv" />
+                </button>
+                <button class="upload-btn" onclick="document.getElementById('pagesFile').click()">
+                    📄 Carica Pagine
+                    <input type="file" id="pagesFile" class="file-input" accept=".csv" />
+                </button>
+                <button class="upload-btn" onclick="document.getElementById('devicesFile').click()">
+                    📱 Carica Dispositivi
+                    <input type="file" id="devicesFile" class="file-input" accept=".csv" />
+                </button>
+            </div>
+            
+            <button class="analyze-btn" id="analyzeBtn" disabled>
+                🚀 Avvia la tua analisi
+            </button>
+        </div>
+
+        <div id="analysisSection" class="hidden">
+            <div class="tabs">
+                <button class="tab active" data-tab="trend">TREND ANALYSIS AVANZATA</button>
+                <button class="tab" data-tab="geographic">GEOGRAPHIC PERFORMANCE</button>
+                <button class="tab" data-tab="intent">QUERY INTENT CLASSIFICATION</button>
+                <button class="tab" data-tab="business">BUSINESS INTELLIGENCE</button>
+            </div>
+
+            <!-- TREND ANALYSIS -->
+            <div id="trend" class="tab-content active">
+                <div class="business-events">
+                    <h3 style="color: #4ecdc4; margin-bottom: 15px;">🎯 Eventi Business Identificati</h3>
+                    <div id="businessEvents"></div>
+                </div>
+
+                <div class="holidays-section">
+                    <h3 style="color: #ff9a9e; margin-bottom: 15px;">🎄 Analisi Festività</h3>
+                    <div class="holidays-buttons" id="holidaysButtons"></div>
+                    <div class="holiday-stats" id="holidayStats"></div>
+                </div>
+                
+                <div class="chart-container">
+                    <h3 class="chart-title">📈 Analisi Trend Temporale</h3>
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Data Inizio:</label>
+                            <input type="date" id="startDate" class="filter-input" />
+                        </div>
+                        <div class="filter-group">
+                            <label>Data Fine:</label>
+                            <input type="date" id="endDate" class="filter-input" />
+                        </div>
+                        <div class="filter-group">
+                            <label>Metrica:</label>
+                            <select id="metricSelect" class="filter-select">
+                                <option value="clicks">Clic</option>
+                                <option value="impressions">Impressioni</option>
+                                <option value="ctr">CTR</option>
+                                <option value="position">Posizione</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="seasonalityScore">-</div>
+                        <div class="stat-label">Score Stagionalità</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="peakDays">-</div>
+                        <div class="stat-label">Giorni di Picco</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="weekendVsWeekday">-</div>
+                        <div class="stat-label">Weekend vs Settimana</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GEOGRAPHIC PERFORMANCE -->
+            <div id="geographic" class="tab-content">
+                <div class="chart-container">
+                    <h3 class="chart-title">🗺️ Performance Geografica Globale</h3>
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Metrica:</label>
+                            <select id="mapMetric" class="filter-select">
+                                <option value="clicks">Clic</option>
+                                <option value="impressions">Impressioni</option>
+                                <option value="ctr">CTR</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Filtro Paesi:</label>
+                            <select id="countryFilter" class="filter-select">
+                                <option value="all">Tutti i Paesi</option>
+                                <option value="top10">Top 10</option>
+                                <option value="europe">Solo Europa</option>
+                                <option value="americas">Solo Americhe</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Min Performance:</label>
+                            <input type="number" id="minPerformance" class="filter-input" value="100" placeholder="Min clic/impressioni" />
+                        </div>
+
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="geographicChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="topCountry">-</div>
+                        <div class="stat-label">Paese Top Performance</div>
+                    </div>
+                    <div class="stat-card clickable-stat" onclick="showOpportunityModal()">
+                        <div class="stat-value" id="opportunityMarkets">-</div>
+                        <div class="stat-label">Mercati Opportunità 🔍</div>
+                        <div class="stat-hint">Clicca per visualizzare</div>
+                    </div>
+                    <div class="stat-card clickable-stat" onclick="showEmergingModal()">
+                        <div class="stat-value" id="emergingMarkets">-</div>
+                        <div class="stat-label">Mercati Emergenti 🌱</div>
+                        <div class="stat-hint">Clicca per visualizzare</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="globalCTR">-</div>
+                        <div class="stat-label">CTR Globale Medio</div>
+                    </div>
+                </div>
+
+                <div class="geographic-insights-section">
+                    <h3 class="chart-title">🌟 Insights Geografici</h3>
+                    <div class="insights-grid" id="geographicInsights"></div>
+                </div>
+            </div>
+
+            <!-- QUERY INTENT -->
+            <div id="intent" class="tab-content">
+                <div class="chart-container">
+                    <h3 class="chart-title">🎯 Classificazione Intenti Query (4 Tipologie)</h3>
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Filtro Brand:</label>
+                            <select id="brandFilter" class="filter-select">
+                                <option value="all">Tutte</option>
+                                <option value="brand">Solo Brand</option>
+                                <option value="non-brand">Solo Non-Brand</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                        <div class="intent-section">
+                            <h4 style="text-align: center; color: #4ecdc4; margin-bottom: 10px;">ℹ️ Intento Informazionale</h4>
+                            <div class="canvas-container">
+                                <canvas id="informationalChart"></canvas>
+                            </div>
+                            <div id="informationalKeywords" class="keywords-list"></div>
+                        </div>
+                        <div class="intent-section">
+                            <h4 style="text-align: center; color: #ff9a9e; margin-bottom: 10px;">💳 Intento Transazionale</h4>
+                            <div class="canvas-container">
+                                <canvas id="transactionalChart"></canvas>
+                            </div>
+                            <div id="transactionalKeywords" class="keywords-list"></div>
+                        </div>
+                        <div class="intent-section">
+                            <h4 style="text-align: center; color: #a8e6cf; margin-bottom: 10px;">🛒 Intento Commerciale</h4>
+                            <div class="canvas-container">
+                                <canvas id="commercialChart"></canvas>
+                            </div>
+                            <div id="commercialKeywords" class="keywords-list"></div>
+                        </div>
+                        <div class="intent-section">
+                            <h4 style="text-align: center; color: #ffd93d; margin-bottom: 10px;">🧭 Intento Navigazionale</h4>
+                            <div class="canvas-container">
+                                <canvas id="navigationalChart"></canvas>
+                            </div>
+                            <div id="navigationalKeywords" class="keywords-list"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BUSINESS INTELLIGENCE -->
+            <div id="business" class="tab-content">
+                <div class="chart-container">
+                    <h3 class="chart-title">🏢 Performance Categorie URL</h3>
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Metrica:</label>
+                            <select id="categoryMetric" class="filter-select">
+                                <option value="clicks">Clic</option>
+                                <option value="impressions">Impressioni</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Escludi:</label>
+                            <select id="excludeFilter" class="filter-select">
+                                <option value="none">Nessuna</option>
+                                <option value="homepage">Homepage</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="opportunities-section">
+                    <h3 class="chart-title">💎 Opportunità SEO Premium</h3>
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Filtro Brand:</label>
+                            <select id="opportunityBrandFilter" class="filter-select">
+                                <option value="all">Tutte</option>
+                                <option value="non-brand">Solo Non-Brand</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Min Impressioni:</label>
+                            <input type="number" id="minImpressions" class="filter-input" value="1000" />
+                        </div>
+                        <div class="filter-group">
+                            <label>Max CTR (%):</label>
+                            <input type="number" id="maxCTR" class="filter-input" value="3" step="0.1" />
+                        </div>
+                    </div>
+                    <div id="opportunitiesContainer" class="opportunities-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div>🔄 Analizzando i dati...</div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Fatto con amore per la SEO 💖
+    </div>
+
+    <!-- MODAL MERCATI OPPORTUNITÀ -->
+    <div id="opportunityModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🌍 Mercati con Opportunità</h2>
+                <span class="modal-close" onclick="closeOpportunityModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="opportunityModalBody">
+                <!-- Contenuto dinamico -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL MERCATI EMERGENTI -->
+    <div id="emergingModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🌱 Mercati Emergenti</h2>
+                <span class="modal-close" onclick="closeEmergingModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="emergingModalBody">
+                <!-- Contenuto dinamico -->
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
